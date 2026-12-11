@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="飲食開銷" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>飲食開銷紀錄</title>
+  <link id="apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="manifest-link" rel="manifest" href="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blue: #2B6CB0;
+      --black: #1A202C;
+      --bg-card: #F0F4F8;
+      --bg-sub: #FAFAFA;
+      --border-light: #D1D5DB;
+      --font-ming: "Noto Serif TC", "Songti TC", "PMingLiU", "新細明體", serif;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: var(--font-ming);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #FFFFFF;
+      color: var(--black);
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      background: #FFFFFF;
+    }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+      padding-bottom: 20px;
+    }
+
+    /* 底部導覽列 */
+    nav.bottom-nav {
+      display: flex;
+      border-top: 1px solid #E5E7EB;
+      background: #F8FAFC;
+      padding-bottom: var(--safe-bottom);
+      flex-shrink: 0;
+    }
+
+    nav.bottom-nav button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 12px 4px;
+      font-size: 13px;
+      color: #4B5563;
+      cursor: pointer;
+      position: relative;
+    }
+
+    nav.bottom-nav button.active {
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    nav.bottom-nav button.active::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 20%;
+      right: 20%;
+      height: 24px;
+      background: rgba(43, 108, 176, 0.12);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    /* 通用按鈕與排版 */
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--blue);
+      font-size: 14px;
+      padding: 6px 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .blue { color: var(--blue); }
+    .black { color: var(--black); }
+    .gray { color: #6B7280; }
+    .red { color: #DC2626; }
+    .bold { font-weight: 700; }
+
+    /* 每週表格 */
+    .week-table-wrap {
+      border: 1.5px solid #000000;
+      margin-top: 6px;
+    }
+
+    .week-row {
+      display: flex;
+      border-bottom: 0.5px solid #000000;
+      min-height: 68px;
+    }
+
+    .week-row:last-child {
+      border-bottom: none;
+    }
+
+    .col-date {
+      width: 18%;
+      border-right: 0.5px solid #000000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 4px;
+      text-align: center;
+    }
+
+    .col-slot {
+      width: 32%;
+      border-right: 0.5px solid #000000;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      cursor: pointer;
+    }
+
+    .col-slot.empty {
+      justify-content: center;
+      align-items: center;
+    }
+
+    .col-total {
+      width: 18%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px;
+    }
+
+    .meal-entry {
+      padding: 2px 0;
+      cursor: pointer;
+      word-break: break-word;
+    }
+
+    .summary-row {
+      height: 72px;
+    }
+
+    .summary-diag {
+      width: 18%;
+      position: relative;
+      padding: 4px;
+    }
+
+    .summary-diag svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .summary-top-left {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 13px;
+      color: var(--blue);
+    }
+
+    .summary-bottom-right {
+      position: absolute;
+      bottom: 4px;
+      right: 6px;
+      font-size: 13px;
+      color: var(--blue);
+    }
+
+    /* 卡片樣式 */
+    .card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .card.highlight {
+      background: var(--bg-card);
+      border: none;
+    }
+
+    .card.cross-month {
+      background: #FFFFFF;
+      border: 1px solid var(--blue);
+    }
+
+    .card.white {
+      background: #FFFFFF;
+    }
+
+    /* 輸入框與按鈕 */
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #9CA3AF;
+      border-radius: 6px;
+      font-size: 15px;
+      background: #FFFFFF;
+      color: var(--black);
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--blue);
+      border-width: 1.5px;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--blue);
+      border: 1px solid var(--blue);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 彈窗 Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 85dvh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+    }
+
+    .field-group {
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: #4B5563;
+      margin-bottom: 4px;
+    }
+
+    /* 類別橫向選擇 Chip */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 16px;
+      border: 1px solid #9CA3AF;
+      background: #FFFFFF;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: rgba(43, 108, 176, 0.14);
+      border-color: var(--blue);
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    /* 類別拖曳排序列表 */
+    .cat-list {
+      position: relative;
+      margin-top: 8px;
+    }
+
+    .cat-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 50px;
+      border-bottom: 1px solid #EEEEEE;
+      background: #FAFAFA;
+      padding: 0 4px;
+      transition: background 0.15s;
+    }
+
+    .cat-item.dragging {
+      background: #EBF4FF;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      z-index: 10;
+      position: relative;
+    }
+
+    .drag-handle {
+      width: 40px;
+      height: 44px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #6B7280;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .arrow-btn {
+      background: none;
+      border: none;
+      padding: 6px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 提示訊息 Toast */
+    #toast {
+      position: fixed;
+      bottom: calc(70px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(26, 32, 44, 0.9);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <main id="main-view"></main>
+    <nav class="bottom-nav">
+      <button data-tab="0" class="active" onclick="switchTab(0)">每週表格</button>
+      <button data-tab="1" onclick="switchTab(1)">月曆與統計</button>
+      <button data-tab="2" onclick="switchTab(2)">搜尋紀錄</button>
+      <button data-tab="3" onclick="switchTab(3)">資料備份</button>
+    </nav>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast"></div>
+
+  <script>
+    // === 1. 初始化 PWA 圖示與 Manifest (讓 iPhone 加入主畫面有專屬圖示與全螢幕視窗) ===
+    (function setupPWA() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#2B6CB0';
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(24, 24, 132, 132);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 52px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('飲食', 90, 72);
+        ctx.font = 'bold 34px serif';
+        ctx.fillText('帳本', 90, 124);
+        const iconUrl = canvas.toDataURL('image/png');
+        document.getElementById('apple-icon').href = iconUrl;
+
+        const manifest = {
+          name: '飲食開銷紀錄',
+          short_name: '飲食開銷',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#FFFFFF',
+          theme_color: '#FFFFFF',
+          icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+      } catch (e) {}
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    })();
+
+    // === 2. 本機資料儲存 (localStorage) ===
+    const STORAGE_KEYS = {
+      ITEMS: 'diet_tracker_items_v1',
+      BUDGETS: 'diet_tracker_budgets_v1',
+      CATEGORIES: 'diet_tracker_categories_v1'
+    };
+
+    const DEFAULT_CATEGORIES = ['未分類', '正餐', '含糖飲料', '無糖飲料', '點心'];
+
+    function loadItems() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.ITEMS)) || [];
+      } catch { return []; }
+    }
+
+    function saveItems(items) {
+      localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(items));
+    }
+
+    function loadBudgets() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.BUDGETS)) || {};
+      } catch { return {}; }
+    }
+
+    function saveBudgets(budgets) {
+      localStorage.setItem(STORAGE_KEYS.BUDGETS, JSON.stringify(budgets));
+    }
+
+    function loadCategories() {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.CATEGORIES));
+        return (Array.isArray(list) && list.length > 0) ? list : [...DEFAULT_CATEGORIES];
+      } catch { return [...DEFAULT_CATEGORIES]; }
+    }
+
+    function saveCategories(cats) {
+      localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(cats));
+    }
+
+    // === 3. 日期與數字工具函數 (避免時區偏移) ===
+    function parseLocalDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(date, days) {
+      const res = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+      return res;
+    }
+
+    function getMonday(date) {
+      const day = date.getDay(); // 0=Sun, 1=Mon...
+      const diff = day === 0 ? -6 : 1 - day;
+      return addDays(date, diff);
+    }
+
+    function formatNum(value) {
+      const rounded = Math.round(value * 10) / 10;
+      return rounded % 1 === 0 ? String(Math.round(rounded)) : rounded.toFixed(1);
+    }
+
+    function formatWeekTitleWithYear(start) {
+      const end = addDays(start, 6);
+      const sy = start.getFullYear(), sm = start.getMonth() + 1, sd = start.getDate();
+      const ey = end.getFullYear(), em = end.getMonth() + 1, ed = end.getDate();
+      if (sy === ey) {
+        return `${sy}年 ${sm}/${sd} - ${em}/${ed}`;
+      }
+      return `${sy}年 ${sm}/${sd} - ${ey}年 ${em}/${ed}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    // === 4. 全域狀態 ===
+    const state = {
+      currentTab: 0,
+      currentWeekStart: getMonday(new Date()),
+      currentYear: new Date().getFullYear(),
+      currentMonth: new Date().getMonth() + 1, // 1~12
+      expandedCategory: null,
+      searchQuery: '',
+      items: loadItems(),
+      budgets: loadBudgets(),
+      categories: loadCategories()
+    };
+
+    function switchTab(tabIndex) {
+      state.currentTab = tabIndex;
+      document.querySelectorAll('nav.bottom-nav button').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.tab) === tabIndex);
+      });
+      render();
+    }
+
+    function jumpToWeek(dateStrOrObj) {
+      const d = typeof dateStrOrObj === 'string' ? parseLocalDate(dateStrOrObj) : dateStrOrObj;
+      state.currentWeekStart = getMonday(d);
+      switchTab(0);
+    }
+
+    // === 5. 主畫面渲染 ===
+    function render() {
+      const main = document.getElementById('main-view');
+      if (state.currentTab === 0) renderWeeklyTable(main);
+      else if (state.currentTab === 1) renderMonthlyCalendar(main);
+      else if (state.currentTab === 2) renderSearchScreen(main);
+      else if (state.currentTab === 3) renderBackupAndCategory(main);
+    }
+
+    // --- 分頁 0：每週表格 ---
+    function renderWeeklyTable(container) {
+      const ws = state.currentWeekStart;
+      const wsStr = formatDateStr(ws);
+      const weStr = formatDateStr(addDays(ws, 6));
+      const budget = state.budgets[wsStr] !== undefined ? state.budgets[wsStr] : 350;
+
+      const weekItems = state.items.filter(it => it.date >= wsStr && it.date <= weStr);
+      // 納入所有項目（確定吃 + 事先登記）
+      const weekTotal = weekItems.reduce((sum, it) => sum + Number(it.price || 0), 0);
+      const dailyAvg = weekTotal / 7.0;
+      const diff = budget - weekTotal;
+      const dayNames = ['一', '二', '三', '四', '五', '六', '日'];
+
+      let rowsHtml = '';
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(ws, i);
+        const dStr = formatDateStr(d);
+        const dayItems = weekItems.filter(it => it.date === dStr);
+        const slot1 = dayItems.filter(it => Number(it.mealSlot) === 1);
+        const slot2 = dayItems.filter(it => Number(it.mealSlot) === 2);
+        const dayTotal = dayItems.reduce((sum, it) => sum + Number(it.price || 0), 0);
+
+        rowsHtml += `
+          <div class="week-row">
+            <div class="col-date">
+              <div class="blue" style="font-size:15px;">${d.getMonth() + 1}/${d.getDate()}</div>
+              <div style="font-size:14px; margin-top:2px;">(${dayNames[i]})</div>
+            </div>
+            ${renderSlotCell(dStr, 1, slot1)}
+            ${renderSlotCell(dStr, 2, slot2)}
+            <div class="col-total">
+              <span class="blue" style="font-size:15px;">${formatNum(dayTotal)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="row-between">
+          <button class="text-btn" onclick="changeWeek(-1)">◀ 上週</button>
+          <button class="text-btn" onclick="jumpToWeek(new Date())">回到本週</button>
+          <button class="text-btn" onclick="changeWeek(1)">下週 ▶</button>
+        </div>
+
+        <div class="row-between" style="padding: 6px 0; align-items: flex-end;">
+          <div class="bold" style="font-size:15px;">日期：${formatWeekTitleWithYear(ws)}</div>
+          <div style="cursor:pointer;" onclick="openBudgetDialog()">
+            <span style="font-size:12px;">預算：</span><span class="blue" style="font-size:12px;">${formatNum(budget)}</span>
+            <span style="font-size:12px; margin-left:4px;">差額：</span><span class="blue" style="font-size:12px;">${formatNum(diff)}</span>
+          </div>
+        </div>
+
+        <div class="week-table-wrap">
+          ${rowsHtml}
+          <div class="week-row summary-row">
+            <div class="col-date bold" style="font-size:16px;">總結</div>
+            <div class="col-slot" style="cursor:default;"></div>
+            <div class="col-slot" style="cursor:default;"></div>
+            <div class="summary-diag">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                <line x1="20" y1="85" x2="85" y2="25" stroke="#2B6CB0" stroke-width="2" />
+              </svg>
+              <span class="summary-top-left">${formatNum(weekTotal)}</span>
+              <span class="summary-bottom-right">${formatNum(dailyAvg)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSlotCell(dateStr, slot, items) {
+      if (items.length === 0) {
+        return `
+          <div class="col-slot empty" onclick="openMealDialog('${dateStr}', ${slot}, null)">
+            <span class="blue" style="font-size:14px;">0</span>
+          </div>
+        `;
+      }
+      const listHtml = items.map(it => {
+        const colorClass = it.status === 'CONFIRMED' ? 'blue' : 'black';
+        const noteHtml = it.note ? `<div class="gray" style="font-size:11px;">(${escapeHtml(it.note)})</div>` : '';
+        return `
+          <div class="meal-entry" onclick="event.stopPropagation(); openMealDialog('${dateStr}', ${slot}, '${it.id}')">
+            <div class="${colorClass}" style="font-size:13px;">${escapeHtml(it.name)} ${formatNum(it.price)}</div>
+            ${noteHtml}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="col-slot" onclick="openMealDialog('${dateStr}', ${slot}, null)">
+          ${listHtml}
+        </div>
+      `;
+    }
+
+    function changeWeek(offset) {
+      state.currentWeekStart = addDays(state.currentWeekStart, offset * 7);
+      render();
+    }
+
+    // --- 彈窗：新增/編輯餐點 ---
+    let dialogState = {
+      dateStr: '',
+      slot: 1,
+      itemId: null,
+      selectedCategory: '未分類',
+      status: 'CONFIRMED',
+      showNewCat: false
+    };
+
+    function openMealDialog(dateStr, slot, itemId) {
+      const existing = itemId ? state.items.find(x => String(x.id) === String(itemId)) : null;
+      dialogState = {
+        dateStr,
+        slot,
+        itemId: existing ? existing.id : null,
+        selectedCategory: existing ? existing.category : (state.categories[0] || '未分類'),
+        status: existing ? existing.status : 'CONFIRMED',
+        showNewCat: false
+      };
+
+      const d = parseLocalDate(dateStr);
+      const title = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} 第 ${slot} 餐`;
+
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `
+        <div class="modal-backdrop" onclick="closeModal()">
+          <div class="modal-box" onclick="event.stopPropagation()">
+            <h3 class="modal-title">${title}</h3>
+
+            <div class="field-group">
+              <label class="field-label">品項名稱</label>
+              <input type="text" id="dlg-name" value="${existing ? escapeHtml(existing.name) : ''}" placeholder="輸入餐點名稱" />
+            </div>
+
+            <div style="display:flex; gap:8px;" class="field-group">
+              <div style="flex:1.2;">
+                <label class="field-label">金額</label>
+                <input type="number" inputmode="decimal" step="any" id="dlg-price" value="${existing ? formatNum(existing.price) : ''}" placeholder="0" />
+              </div>
+              <div style="flex:0.8;">
+                <label class="field-label">份數 (選填)</label>
+                <input type="number" inputmode="numeric" id="dlg-divisor" value="" placeholder="除以幾份" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label bold">類別：</label>
+              <div class="chip-row" id="dlg-cat-chips"></div>
+            </div>
+
+            <div id="dlg-new-cat-row" style="display:none; gap:6px; align-items:center;" class="field-group">
+              <input type="text" id="dlg-new-cat-input" placeholder="新類別名稱" style="flex:1;" />
+              <button class="text-btn" onclick="confirmAddDialogCategory()">加入</button>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">備註</label>
+              <input type="text" id="dlg-note" value="${existing ? escapeHtml(existing.note || '') : ''}" placeholder="選填，可被搜尋" />
+            </div>
+
+            <div style="display:flex; gap:18px; margin: 12px 0;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer;" class="blue">
+                <input type="radio" name="dlg-status" value="CONFIRMED" ${dialogState.status === 'CONFIRMED' ? 'checked' : ''} onchange="dialogState.status='CONFIRMED'" />
+                確定吃
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; font-size:14px; cursor:pointer;" class="black">
+                <input type="radio" name="dlg-status" value="PLANNED" ${dialogState.status === 'PLANNED' ? 'checked' : ''} onchange="dialogState.status='PLANNED'" />
+                事先登記
+              </label>
+            </div>
+
+            <div class="row-between" style="margin-top:14px;">
+              <div>
+                ${existing ? `<button class="text-btn red" onclick="deleteMealItem('${existing.id}')">刪除</button>` : ''}
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="text-btn gray" onclick="closeModal()">取消</button>
+                <button class="text-btn" onclick="saveMealDialog()">儲存</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      renderDialogCategoryChips();
+    }
+
+    function renderDialogCategoryChips() {
+      const box = document.getElementById('dlg-cat-chips');
+      if (!box) return;
+      const chips = state.categories.map(cat => `
+        <button type="button" class="chip ${dialogState.selectedCategory === cat ? 'selected' : ''}"
+          onclick="dialogState.selectedCategory='${escapeHtml(cat)}'; renderDialogCategoryChips();">
+          ${escapeHtml(cat)}
+        </button>
+      `).join('');
+      box.innerHTML = chips + `
+        <button type="button" class="chip" onclick="toggleDialogNewCat()">+</button>
+      `;
+    }
+
+    function toggleDialogNewCat() {
+      dialogState.showNewCat = !dialogState.showNewCat;
+      const row = document.getElementById('dlg-new-cat-row');
+      if (row) row.style.display = dialogState.showNewCat ? 'flex' : 'none';
+    }
+
+    function confirmAddDialogCategory() {
+      const inp = document.getElementById('dlg-new-cat-input');
+      const val = (inp.value || '').trim();
+      if (!val) return;
+      if (!state.categories.includes(val)) {
+        state.categories.push(val);
+        saveCategories(state.categories);
+      }
+      dialogState.selectedCategory = val;
+      dialogState.showNewCat = false;
+      document.getElementById('dlg-new-cat-row').style.display = 'none';
+      inp.value = '';
+      renderDialogCategoryChips();
+    }
+
+    function saveMealDialog() {
+      const name = (document.getElementById('dlg-name').value || '').trim();
+      if (!name) {
+        showToast('請輸入品項名稱');
+        return;
+      }
+      const basePrice = parseFloat(document.getElementById('dlg-price').value) || 0;
+      const divisor = parseFloat(document.getElementById('dlg-divisor').value);
+      const finalPrice = (divisor && divisor > 0) ? basePrice / divisor : basePrice;
+      const note = (document.getElementById('dlg-note').value || '').trim();
+      const cat = dialogState.selectedCategory || '未分類';
+
+      if (!state.categories.includes(cat)) {
+        state.categories.push(cat);
+        saveCategories(state.categories);
+      }
+
+      if (dialogState.itemId) {
+        const idx = state.items.findIndex(x => String(x.id) === String(dialogState.itemId));
+        if (idx !== -1) {
+          state.items[idx] = {
+            ...state.items[idx],
+            name,
+            price: finalPrice,
+            status: dialogState.status,
+            category: cat,
+            note
+          };
+        }
+      } else {
+        state.items.push({
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          date: dialogState.dateStr,
+          mealSlot: dialogState.slot,
+          name,
+          price: finalPrice,
+          status: dialogState.status,
+          category: cat,
+          note
+        });
+      }
+
+      saveItems(state.items);
+      closeModal();
+      render();
+    }
+
+    function deleteMealItem(id) {
+      state.items = state.items.filter(x => String(x.id) !== String(id));
+      saveItems(state.items);
+      closeModal();
+      render();
+    }
+
+    // --- 彈窗：設定本週預算 ---
+    function openBudgetDialog() {
+      const wsStr = formatDateStr(state.currentWeekStart);
+      const current = state.budgets[wsStr] !== undefined ? state.budgets[wsStr] : 350;
+      document.getElementById('modal-root').innerHTML = `
+        <div class="modal-backdrop" onclick="closeModal()">
+          <div class="modal-box" onclick="event.stopPropagation()">
+            <h3 class="modal-title">設定本週預算</h3>
+            <div class="field-group">
+              <label class="field-label">預算金額</label>
+              <input type="number" inputmode="decimal" id="dlg-budget" value="${formatNum(current)}" />
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+              <button class="text-btn gray" onclick="closeModal()">取消</button>
+              <button class="text-btn" onclick="saveBudgetDialog()">儲存</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveBudgetDialog() {
+      const val = parseFloat(document.getElementById('dlg-budget').value);
+      if (!isNaN(val)) {
+        const wsStr = formatDateStr(state.currentWeekStart);
+        state.budgets[wsStr] = val;
+        saveBudgets(state.budgets);
+      }
+      closeModal();
+      render();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').innerHTML = '';
+    }
+
+    // --- 分頁 1：月曆與統計 ---
+    function renderMonthlyCalendar(container) {
+      const y = state.currentYear;
+      const m = state.currentMonth;
+      const firstDay = new Date(y, m - 1, 1);
+      const lastDay = new Date(y, m, 0);
+      const firstStr = formatDateStr(firstDay);
+      const lastStr = formatDateStr(lastDay);
+
+      // 納入當月所有項目（確定吃 + 事先登記）
+      const inMonthItems = state.items.filter(it => it.date >= firstStr && it.date <= lastStr);
+      const monthTotal = inMonthItems.reduce((sum, it) => sum + Number(it.price || 0), 0);
+
+      // 各類別統計
+      const catMap = {};
+      inMonthItems.forEach(it => {
+        const cat = (it.category && it.category.trim()) ? it.category.trim() : '未分類';
+        if (!catMap[cat]) catMap[cat] = [];
+        catMap[cat].push(it);
+      });
+
+      const catSummaries = Object.keys(catMap).map(cat => {
+        const list = catMap[cat].sort((a, b) => a.date.localeCompare(b.date));
+        const total = list.reduce((s, it) => s + Number(it.price || 0), 0);
+        return { category: cat, total, items: list };
+      }).sort((a, b) => b.total - a.total);
+
+      let catHtml = '';
+      if (catSummaries.length === 0) {
+        catHtml = `<div class="gray" style="font-size:14px; margin-bottom:10px;">本月尚無開銷紀錄</div>`;
+      } else {
+        catHtml = catSummaries.map(cs => {
+          const isExp = state.expandedCategory === cs.category;
+          let detailHtml = '';
+          if (isExp) {
+            const rows = cs.items.map(it => {
+              const d = parseLocalDate(it.date);
+              const colorClass = it.status === 'CONFIRMED' ? 'blue' : 'black';
+              return `
+                <div class="row-between" style="padding:6px 0; border-top:1px solid #EEEEEE; cursor:pointer;"
+                  onclick="event.stopPropagation(); jumpToWeek('${it.date}')">
+                  <div style="flex:1; padding-right:8px;">
+                    <div class="${colorClass}" style="font-size:14px;">${d.getMonth() + 1}/${d.getDate()} (第${it.mealSlot}餐) - ${escapeHtml(it.name)}</div>
+                    ${it.note ? `<div class="gray" style="font-size:12px;">備註：${escapeHtml(it.note)}</div>` : ''}
+                  </div>
+                  <div class="${colorClass}" style="font-size:14px;">$ ${formatNum(it.price)}</div>
+                </div>
+              `;
+            }).join('');
+            detailHtml = `<div style="margin-top:8px;">${rows}</div>`;
+          }
+
+          return `
+            <div class="card" style="cursor:pointer;" onclick="toggleCategoryExpand('${escapeHtml(cs.category)}')">
+              <div class="row-between">
+                <div class="bold" style="font-size:16px;">【${escapeHtml(cs.category)}】 (${cs.items.length} 筆)</div>
+                <div class="blue bold" style="font-size:16px;">$ ${formatNum(cs.total)} ${isExp ? '▲' : '▼'}</div>
+              </div>
+              ${detailHtml}
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 各週明細（含跨月週次實切對照）
+      const queryStart = getMonday(firstDay);
+      const lastDayDow = lastDay.getDay();
+      const queryEnd = lastDayDow === 0 ? lastDay : addDays(lastDay, 7 - lastDayDow);
+
+      let weeksHtml = '';
+      let ws = queryStart;
+      while (ws <= queryEnd) {
+        const we = addDays(ws, 6);
+        const wsStr = formatDateStr(ws);
+        const weStr = formatDateStr(we);
+        const isCrossMonth = ws.getMonth() !== we.getMonth();
+
+        const weekAll = state.items.filter(it => it.date >= wsStr && it.date <= weStr);
+        const fullWeekSum = weekAll.reduce((s, it) => s + Number(it.price || 0), 0);
+        const inMonthSum = weekAll
+          .filter(it => it.date >= firstStr && it.date <= lastStr)
+          .reduce((s, it) => s + Number(it.price || 0), 0);
+
+        weeksHtml += `
+          <div class="card ${isCrossMonth ? 'cross-month' : 'white'}" style="cursor:pointer;" onclick="jumpToWeek('${wsStr}')">
+            <div class="row-between">
+              <div class="bold">${formatWeekTitleWithYear(ws)}</div>
+              ${isCrossMonth ? `<span class="blue" style="font-size:12px;">跨月週次</span>` : ''}
+            </div>
+            <div class="row-between" style="margin-top:6px; font-size:14px;">
+              <span class="blue">當月花費：${formatNum(inMonthSum)}</span>
+              <span>整週花費：${formatNum(fullWeekSum)}</span>
+            </div>
+          </div>
+        `;
+        ws = addDays(ws, 7);
+      }
+
+      container.innerHTML = `
+        <div class="row-between" style="margin-bottom:10px;">
+          <button class="text-btn" onclick="changeMonth(-1)">◀ 上個月</button>
+          <div class="bold" style="font-size:20px;">${y} 年 ${m} 月</div>
+          <button class="text-btn" onclick="changeMonth(1)">下個月 ▶</button>
+        </div>
+
+        <div class="card highlight">
+          <div style="font-size:15px;">當月總開銷</div>
+          <div class="blue bold" style="font-size:26px; margin-top:4px;">$ ${formatNum(monthTotal)}</div>
+        </div>
+
+        <div class="bold" style="margin: 12px 0 8px 0;">當月各類別花費：</div>
+        ${catHtml}
+
+        <div class="bold" style="margin: 14px 0 8px 0;">各週明細：</div>
+        ${weeksHtml}
+      `;
+    }
+
+    function changeMonth(offset) {
+      const d = new Date(state.currentYear, state.currentMonth - 1 + offset, 1);
+      state.currentYear = d.getFullYear();
+      state.currentMonth = d.getMonth() + 1;
+      state.expandedCategory = null;
+      render();
+    }
+
+    function toggleCategoryExpand(cat) {
+      state.expandedCategory = state.expandedCategory === cat ? null : cat;
+      render();
+    }
+
+    // --- 分頁 2：搜尋紀錄 ---
+    function renderSearchScreen(container) {
+      container.innerHTML = `
+        <div style="margin-bottom:12px;">
+          <input type="text" id="search-input" value="${escapeHtml(state.searchQuery)}"
+            placeholder="搜尋品項、備註或類別" oninput="onSearchInput(this.value)" />
+        </div>
+        <div id="search-results"></div>
+      `;
+      renderSearchResults();
+    }
+
+    function onSearchInput(val) {
+      state.searchQuery = val;
+      renderSearchResults();
+    }
+
+    function renderSearchResults() {
+      const box = document.getElementById('search-results');
+      if (!box) return;
+      const q = state.searchQuery.trim().toLowerCase();
+      if (!q) {
+        box.innerHTML = '';
+        return;
+      }
+
+      const matches = state.items
+        .filter(it =>
+          (it.name && it.name.toLowerCase().includes(q)) ||
+          (it.note && it.note.toLowerCase().includes(q)) ||
+          (it.category && it.category.toLowerCase().includes(q))
+        )
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      box.innerHTML = matches.map(it => {
+        const d = parseLocalDate(it.date);
+        const colorClass = it.status === 'CONFIRMED' ? 'blue' : 'black';
+        return `
+          <div class="card" style="cursor:pointer;" onclick="jumpToWeek('${it.date}')">
+            <div class="row-between">
+              <div style="flex:1; padding-right:8px;">
+                <div class="gray" style="font-size:12px;">${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} (第 ${it.mealSlot} 餐) · 【${escapeHtml(it.category || '未分類')}】</div>
+                <div class="${colorClass} bold" style="font-size:16px; margin-top:2px;">${escapeHtml(it.name)}</div>
+                ${it.note ? `<div style="font-size:13px; color:#374151; margin-top:2px;">備註：${escapeHtml(it.note)}</div>` : ''}
+              </div>
+              <div class="${colorClass}" style="font-size:16px;">$ ${formatNum(it.price)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- 分頁 3：資料備份與管理自訂類別 ---
+    function renderBackupAndCategory(container) {
+      container.innerHTML = `
+        <div class="card highlight">
+          <div class="bold" style="font-size:18px; margin-bottom:8px;">資料備份與還原（手機 / 雲端空間）</div>
+          <div style="font-size:13px; color:#374151; line-height:1.5; margin-bottom:12px;">
+            匯出的 CSV 表格檔可直接用 Excel 或 Numbers 檢視，也可以存入 iPhone「檔案」App 或 iCloud 雲端硬碟保存。更換手機或清除瀏覽器資料時，點選匯入即可完整還原。
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn-primary" style="flex:1;" onclick="exportCsvFile()">匯出備份檔 (.csv)</button>
+            <button class="btn-outline" style="flex:1;" onclick="document.getElementById('csv-file-input').click()">匯入還原紀錄</button>
+            <input type="file" id="csv-file-input" accept=".csv,text/csv,text/plain" style="display:none;" onchange="importCsvFile(event)" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="bold" style="font-size:18px; margin-bottom:10px;">管理自訂類別</div>
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <input type="text" id="new-cat-name" placeholder="輸入新類別名稱" style="flex:1;" />
+            <button class="btn-primary" onclick="addCategoryFromSettings()">新增</button>
+          </div>
+          <div class="cat-list" id="cat-drag-list"></div>
+        </div>
+      `;
+      renderCategoryList();
+    }
+
+    function addCategoryFromSettings() {
+      const inp = document.getElementById('new-cat-name');
+      const val = (inp.value || '').trim();
+      if (!val) return;
+      if (!state.categories.includes(val)) {
+        state.categories.push(val);
+        saveCategories(state.categories);
+      }
+      inp.value = '';
+      renderCategoryList();
+    }
+
+    function removeCategoryFromSettings(cat) {
+      if (cat === '未分類') return;
+      state.categories = state.categories.filter(c => c !== cat);
+      saveCategories(state.categories);
+      renderCategoryList();
+    }
+
+    function moveCategoryStep(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= state.categories.length) return;
+      const arr = [...state.categories];
+      const [moved] = arr.splice(index, 1);
+      arr.splice(target, 0, moved);
+      state.categories = arr;
+      saveCategories(state.categories);
+      renderCategoryList();
+    }
+
+    function renderCategoryList() {
+      const listEl = document.getElementById('cat-drag-list');
+      if (!listEl) return;
+
+      listEl.innerHTML = state.categories.map((cat, idx) => {
+        const canUp = idx > 0;
+        const canDown = idx < state.categories.length - 1;
+        return `
+          <div class="cat-item" data-index="${idx}">
+            <div style="display:flex; align-items:center; flex:1;">
+              <div class="drag-handle" onpointerdown="startCatDrag(event, ${idx})">⋮⋮</div>
+              <span style="font-size:15px; margin-left:4px;">${escapeHtml(cat)}</span>
+            </div>
+            <div style="display:flex; align-items:center;">
+              <button class="arrow-btn ${canUp ? 'blue' : 'gray'}" ${canUp ? '' : 'disabled'} onclick="moveCategoryStep(${idx}, -1)">▲</button>
+              <button class="arrow-btn ${canDown ? 'blue' : 'gray'}" ${canDown ? '' : 'disabled'} onclick="moveCategoryStep(${idx}, 1)">▼</button>
+              ${cat !== '未分類'
+                ? `<button class="text-btn red" style="font-size:13px;" onclick="removeCategoryFromSettings('${escapeHtml(cat)}')">移除</button>`
+                : `<span style="display:inline-block; width:44px;"></span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 支援 iPhone 觸控與滑鼠的類別拖曳排序
+    function startCatDrag(e, startIndex) {
+      e.preventDefault();
+      const listEl = document.getElementById('cat-drag-list');
+      const items = Array.from(listEl.children);
+      const draggedEl = items[startIndex];
+      if (!draggedEl) return;
+
+      const rowHeight = 50;
+      const startY = e.clientY;
+      let currentIndex = startIndex;
+
+      draggedEl.classList.add('dragging');
+      e.target.setPointerCapture(e.pointerId);
+
+      function onMove(ev) {
+        const dy = ev.clientY - startY;
+        draggedEl.style.transform = `translateY(${dy}px)`;
+
+        const moveSteps = Math.round(dy / rowHeight);
+        const targetIndex = Math.max(0, Math.min(state.categories.length - 1, startIndex + moveSteps));
+
+        if (targetIndex !== currentIndex) {
+          currentIndex = targetIndex;
+          items.forEach((el, idx) => {
+            if (idx === startIndex) return;
+            if (startIndex < currentIndex && idx > startIndex && idx <= currentIndex) {
+              el.style.transform = `translateY(${-rowHeight}px)`;
+            } else if (startIndex > currentIndex && idx >= currentIndex && idx < startIndex) {
+              el.style.transform = `translateY(${rowHeight}px)`;
+            } else {
+              el.style.transform = '';
+            }
+          });
+        }
+      }
+
+      function onUp() {
+        e.target.removeEventListener('pointermove', onMove);
+        e.target.removeEventListener('pointerup', onUp);
+        e.target.removeEventListener('pointercancel', onUp);
+
+        if (currentIndex !== startIndex) {
+          const arr = [...state.categories];
+          const [moved] = arr.splice(startIndex, 1);
+          arr.splice(currentIndex, 0, moved);
+          state.categories = arr;
+          saveCategories(state.categories);
+        }
+        renderCategoryList();
+      }
+
+      e.target.addEventListener('pointermove', onMove);
+      e.target.addEventListener('pointerup', onUp);
+      e.target.addEventListener('pointercancel', onUp);
+    }
+
+    // === 6. CSV 匯出與匯入 (與 Android 版格式 100% 互通) ===
+    function escapeCsv(val) {
+      const s = String(val ?? '').replace(/"/g, '""').replace(/\n/g, ' ');
+      return (s.includes(',') || s.includes('"')) ? `"${s}"` : s;
+    }
+
+    function parseCsvLine(line) {
+      const res = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (inQuotes) {
+          if (c === '"') {
+            if (i + 1 < line.length && line[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            cur += c;
+          }
+        } else {
+          if (c === '"') inQuotes = true;
+          else if (c === ',') {
+            res.push(cur);
+            cur = '';
+          } else cur += c;
+        }
+      }
+      res.push(cur);
+      return res;
+    }
+
+    function exportCsvFile() {
+      const lines = ['TYPE,DATE_OR_KEY,SLOT,NAME,PRICE,STATUS,CATEGORY,NOTE'];
+
+      state.categories.forEach((cat, idx) => {
+        lines.push(`CATEGORY,${escapeCsv(cat)},${idx},,,,,`);
+      });
+
+      Object.entries(state.budgets).forEach(([weekStart, bVal]) => {
+        lines.push(`BUDGET,${weekStart},,,${bVal},,,`);
+      });
+
+      const sortedItems = [...state.items].sort((a, b) =>
+        a.date.localeCompare(b.date) || (a.mealSlot - b.mealSlot)
+      );
+      sortedItems.forEach(it => {
+        lines.push(
+          `MEAL,${it.date},${it.mealSlot},${escapeCsv(it.name)},${it.price},${it.status},${escapeCsv(it.category || '未分類')},${escapeCsv(it.note || '')}`
+        );
+      });
+
+      const csvContent = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `飲食開銷備份_${formatDateStr(new Date())}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已匯出 ${sortedItems.length} 筆餐點紀錄！`);
+    }
+
+    function importCsvFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const text = e.target.result.replace(/^\uFEFF/, '');
+          const rawLines = text.split(/\r?\n/);
+          let importedCount = 0;
+          const catOrderPairs = [];
+
+          rawLines.forEach(raw => {
+            const line = raw.trim();
+            if (!line || line.startsWith('TYPE,')) return;
+            const parts = parseCsvLine(line);
+            const type = parts[0];
+
+            if (type === 'CATEGORY') {
+              const catName = (parts[1] || '').trim();
+              const order = parseInt(parts[2], 10);
+              if (catName) catOrderPairs.push({ name: catName, order: isNaN(order) ? 999 : order });
+            } else if (type === 'BUDGET') {
+              const weekStart = (parts[1] || '').trim();
+              const bVal = parseFloat(parts[4]);
+              if (weekStart && !isNaN(bVal)) state.budgets[weekStart] = bVal;
+            } else if (type === 'MEAL') {
+              const date = (parts[1] || '').trim();
+              const slot = parseInt(parts[2], 10) || 1;
+              const name = (parts[3] || '').trim();
+              const price = parseFloat(parts[4]) || 0;
+              const status = parts[5] === 'PLANNED' ? 'PLANNED' : 'CONFIRMED';
+              const category = (parts[6] || '').trim() || '未分類';
+              const note = (parts[7] || '').trim();
+
+              if (date && name) {
+                if (!state.categories.includes(category)) {
+                  state.categories.push(category);
+                }
+                const isDup = state.items.some(it =>
+                  it.date === date &&
+                  Number(it.mealSlot) === slot &&
+                  it.name === name &&
+                  Number(it.price) === price &&
+                  (it.note || '') === note
+                );
+                if (!isDup) {
+                  state.items.push({
+                    id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    date,
+                    mealSlot: slot,
+                    name,
+                    price,
+                    status,
+                    category,
+                    note
+                  });
+                  importedCount++;
+                }
+              }
+            }
+          });
+
+          if (catOrderPairs.length > 0) {
+            catOrderPairs.sort((a, b) => a.order - b.order);
+            const merged = [...catOrderPairs.map(x => x.name)];
+            state.categories.forEach(c => { if (!merged.includes(c)) merged.push(c); });
+            state.categories = merged;
+          }
+
+          saveCategories(state.categories);
+          saveBudgets(state.budgets);
+          saveItems(state.items);
+          render();
+          showToast(`成功匯入並新增 ${importedCount} 筆餐點紀錄！`);
+        } catch (err) {
+          showToast('匯入失敗，請確認檔案格式');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    // 啟動初始畫面
+    render();
+  </script>
+</body>
+</html>
